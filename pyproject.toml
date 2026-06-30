@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minerva-weakly"
+version = "0.1.0"
+description = "Weakly supervised learning complement to the Minerva library"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "lightning>=2.0",
+    "torchmetrics>=1.0",
+    "minerva",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["minerva_weakly*"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
