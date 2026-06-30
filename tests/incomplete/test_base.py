@@ -9,7 +9,7 @@ import torch.nn as nn
 from torch import Tensor
 from torch.utils.data import TensorDataset
 
-from weakly_minerva.incomplete import SemiSLDataModule, _SemiSLTechnique
+from minerva_weakly.incomplete import SemiSLDataModule, _SemiSLTechnique
 
 # ---------------------------------------------------------------------------
 # Minimal concrete implementation for testing
