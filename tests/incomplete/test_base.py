@@ -11,10 +11,10 @@ from torch.utils.data import TensorDataset
 
 from weakly_minerva.incomplete import SemiSLDataModule, _SemiSLTechnique
 
-
 # ---------------------------------------------------------------------------
 # Minimal concrete implementation for testing
 # ---------------------------------------------------------------------------
+
 
 class _DummyModel(nn.Module):
     def __init__(self, n_classes: int = 4):
@@ -65,6 +65,7 @@ class _DummySemiSL(_SemiSLTechnique):
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def model():
     return _DummyModel(n_classes=4)
@@ -95,6 +96,7 @@ def unlabeled_dataset():
 # _SemiSLTechnique tests
 # ---------------------------------------------------------------------------
 
+
 def test_ema_initialized(technique):
     assert technique._ema_model is not None
 
@@ -117,9 +119,7 @@ def test_ema_update_shifts_toward_student(technique):
         for p in technique.model.parameters():
             p.add_(torch.randn_like(p) * 10.0)
 
-    teacher_before = deepcopy(
-        list(technique._ema_model.parameters())[0].data.clone()
-    )
+    teacher_before = deepcopy(list(technique._ema_model.parameters())[0].data.clone())
     technique._update_ema()
     teacher_after = list(technique._ema_model.parameters())[0].data.clone()
     student_param = list(technique.model.parameters())[0].data.clone()
@@ -151,6 +151,7 @@ def test_technique_hooks_return_none(technique):
 # ---------------------------------------------------------------------------
 # SemiSLDataModule tests
 # ---------------------------------------------------------------------------
+
 
 def test_datamodule_batch_format(labeled_dataset, unlabeled_dataset):
     dm = SemiSLDataModule(
@@ -194,6 +195,7 @@ def test_datamodule_no_upsample(labeled_dataset, unlabeled_dataset):
 # ---------------------------------------------------------------------------
 # End-to-end _loss_step
 # ---------------------------------------------------------------------------
+
 
 def test_loss_step_returns_valid_values(technique):
     labeled_batch = (torch.randn(2, 8), torch.randint(0, 4, (2,)))

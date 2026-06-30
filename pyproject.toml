@@ -25,4 +25,5 @@ include = ["minerva_weakly*"]
 [dependency-groups]
 dev = [
     "pytest",
+    "black",
 ]

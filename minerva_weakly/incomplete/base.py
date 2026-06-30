@@ -156,13 +156,38 @@ class _SemiSLTechnique(L.LightningModule):
             self._loss_step(batch["labeled"], batch["unlabeled"])
         )
 
-        self.log("train_loss", loss, on_step=True, on_epoch=True, prog_bar=True, sync_dist=True)
-        self.log("train_labeled_loss", labeled_loss, on_step=True, on_epoch=True, sync_dist=True)
-        self.log("train_unlabeled_loss", unlabeled_loss, on_step=True, on_epoch=True, sync_dist=True)
-        self.log("train_mask_ratio", mask_ratio, on_step=True, on_epoch=True, sync_dist=True)
+        self.log(
+            "train_loss",
+            loss,
+            on_step=True,
+            on_epoch=True,
+            prog_bar=True,
+            sync_dist=True,
+        )
+        self.log(
+            "train_labeled_loss",
+            labeled_loss,
+            on_step=True,
+            on_epoch=True,
+            sync_dist=True,
+        )
+        self.log(
+            "train_unlabeled_loss",
+            unlabeled_loss,
+            on_step=True,
+            on_epoch=True,
+            sync_dist=True,
+        )
+        self.log(
+            "train_mask_ratio", mask_ratio, on_step=True, on_epoch=True, sync_dist=True
+        )
 
-        for name, value in self._compute_metrics(pred_x, target_x, "train_labeled").items():
-            self.log(name, value, on_step=False, on_epoch=True, prog_bar=True, sync_dist=True)
+        for name, value in self._compute_metrics(
+            pred_x, target_x, "train_labeled"
+        ).items():
+            self.log(
+                name, value, on_step=False, on_epoch=True, prog_bar=True, sync_dist=True
+            )
 
         return loss
 
@@ -174,11 +199,7 @@ class _SemiSLTechnique(L.LightningModule):
         """
         x, y = batch[0], batch[1]
         with torch.no_grad():
-            pred = (
-                self._ema_model(x)
-                if self._ema_model is not None
-                else self.model(x)
-            )
+            pred = self._ema_model(x) if self._ema_model is not None else self.model(x)
         loss = self.compute_labeled_loss(pred, y)
         self.log("val_loss", loss, on_epoch=True, prog_bar=True, sync_dist=True)
         for name, value in self._compute_metrics(pred, y, "val").items():
@@ -268,6 +289,4 @@ class _SemiSLTechnique(L.LightningModule):
         Override to add backbone/head param groups and polynomial LR decay,
         as in the UniMatch V2 reference.
         """
-        return torch.optim.Adam(
-            self.model.parameters(), lr=self.learning_rate
-        )
+        return torch.optim.Adam(self.model.parameters(), lr=self.learning_rate)
