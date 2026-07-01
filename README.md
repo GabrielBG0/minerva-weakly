@@ -10,11 +10,11 @@ Minerva 1.0 adds `_SSLTechnique` for **self-supervised** learning. This library 
 
 Based on the weak supervision taxonomy from Zhou (2018):
 
-| Branch | Problem | Status |
-|---|---|---|
-| **`incomplete/`** | Only a subset of training data has labels | Implemented |
-| **`inexact/`** | Labels are coarser than the target task (e.g., image-level → pixel-level) | Planned |
-| **`inaccurate/`** | Some labels are incorrect (noisy labels, crowdsourcing) | Planned |
+| Branch            | Problem                                                                   | Status      |
+| ----------------- | ------------------------------------------------------------------------- | ----------- |
+| **`incomplete/`** | Only a subset of training data has labels                                 | Implemented |
+| **`inexact/`**    | Labels are coarser than the target task (e.g., image-level → pixel-level) | Planned     |
+| **`inaccurate/`** | Some labels are incorrect (noisy labels, crowdsourcing)                   | Planned     |
 
 ---
 
@@ -68,14 +68,14 @@ class MyMethod(_SemiSLTechnique):
 
 **Provided free by the base class:**
 
-| Method | Description |
-|---|---|
-| `setup(stage)` | Initializes the EMA teacher as a frozen deepcopy of the student |
-| `forward_teacher(x)` | No-grad EMA teacher forward pass |
-| `_update_ema()` | Warm-up EMA update: `decay = min(1 - 1/(step+1), ema_decay)` |
-| `training_step(batch, idx)` | Unpacks `{"labeled": …, "unlabeled": …}`, calls `_loss_step`, logs all losses and `mask_ratio` |
-| `validation_step(batch, idx)` | Default teacher forward + `val_loss` + `val_metrics` |
-| `_compute_metrics(y_hat, y, stage)` | torchmetrics logging helper (mirrors `SimpleSupervisedModel`) |
+| Method                              | Description                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `setup(stage)`                      | Initializes the EMA teacher as a frozen deepcopy of the student                                |
+| `forward_teacher(x)`                | No-grad EMA teacher forward pass                                                               |
+| `_update_ema()`                     | Warm-up EMA update: `decay = min(1 - 1/(step+1), ema_decay)`                                   |
+| `training_step(batch, idx)`         | Unpacks `{"labeled": …, "unlabeled": …}`, calls `_loss_step`, logs all losses and `mask_ratio` |
+| `validation_step(batch, idx)`       | Default teacher forward + `val_loss` + `val_metrics`                                           |
+| `_compute_metrics(y_hat, y, stage)` | torchmetrics logging helper (mirrors `SimpleSupervisedModel`)                                  |
 
 **Constructor:**
 ```python
@@ -133,7 +133,7 @@ Uses a DINOv2 ViT backbone with a DPT decoder head. The key training innovations
 ### Model: `DPT`
 
 ```python
-from models.semseg.dpt import DPT
+from minerva_weakly.models.semseg.dpt import DPT
 
 model = DPT(
     encoder_size="base",                          # small | base | large | giant
@@ -145,19 +145,19 @@ model = DPT(
 
 Backbone sizes and their DPT configs:
 
-| Size | `features` | `out_channels` | Intermediate layers |
-|---|---|---|---|
-| small | 64 | [48, 96, 192, 384] | [2, 5, 8, 11] |
-| base | 128 | [96, 192, 384, 768] | [2, 5, 8, 11] |
-| large | 256 | [256, 512, 1024, 1024] | [4, 11, 17, 23] |
-| giant | 384 | [1536, 1536, 1536, 1536] | [9, 19, 29, 39] |
+| Size  | `features` | `out_channels`           | Intermediate layers |
+| ----- | ---------- | ------------------------ | ------------------- |
+| small | 64         | [48, 96, 192, 384]       | [2, 5, 8, 11]       |
+| base  | 128        | [96, 192, 384, 768]      | [2, 5, 8, 11]       |
+| large | 256        | [256, 512, 1024, 1024]   | [4, 11, 17, 23]     |
+| giant | 384        | [1536, 1536, 1536, 1536] | [9, 19, 29, 39]     |
 
 Pre-trained DINOv2 weights can be downloaded from Meta's DINOv2 repository.
 
 ### Technique: `UniMatchV2`
 
 ```python
-from models.semseg.dpt import DPT
+from minerva_weakly.models.semseg.dpt import DPT
 from minerva_weakly.incomplete import UniMatchV2, SemiSLDataModule
 import lightning as L
 from lightning.pytorch.strategies import DDPStrategy
@@ -201,14 +201,14 @@ trainer.fit(technique, dm)
 
 **Logged metrics:**
 
-| Key | Description |
-|---|---|
-| `train_loss` | Total loss (supervised + consistency) |
-| `train_labeled_loss` | Supervised CE on labeled batch |
-| `train_unlabeled_loss` | Average consistency loss across two strong views |
-| `train_mask_ratio` | Fraction of unlabeled pixels passing `conf_thresh` |
-| `val_loss` | Cross-entropy on validation set (EMA teacher) |
-| `val_mIoU` | Mean IoU × 100 (teacher, epoch-level, DDP-correct) |
+| Key                    | Description                                        |
+| ---------------------- | -------------------------------------------------- |
+| `train_loss`           | Total loss (supervised + consistency)              |
+| `train_labeled_loss`   | Supervised CE on labeled batch                     |
+| `train_unlabeled_loss` | Average consistency loss across two strong views   |
+| `train_mask_ratio`     | Fraction of unlabeled pixels passing `conf_thresh` |
+| `val_loss`             | Cross-entropy on validation set (EMA teacher)      |
+| `val_mIoU`             | Mean IoU × 100 (teacher, epoch-level, DDP-correct) |
 
 **Optimizer:** AdamW, backbone group at `lr`, head group at `lr × lr_multi`.  
 **LR schedule:** Polynomial decay `lr × (1 - step/total_steps)^0.9`, per step.
@@ -225,22 +225,22 @@ minerva-weakly/
 │   │   ├── data_module.py   ← SemiSLDataModule
 │   │   └── unimatch_v2.py   ← UniMatchV2
 │   ├── inexact/             ← Planned: coarse-label methods
-│   └── inaccurate/          ← Planned: noisy-label methods
-├── models/                  ← Model definitions (to be migrated to Minerva)
-│   ├── backbone/
-│   │   ├── dinov2.py        ← DINOv2 ViT (small/base/large/giant)
-│   │   └── dinov2_layers/   ← Attention, MLP, PatchEmbed, etc.
-│   ├── semseg/
-│   │   └── dpt.py           ← DPT model (backbone + DPTHead)
-│   └── util/
-│       └── blocks.py        ← FeatureFusionBlock, _make_scratch
+│   ├── inaccurate/          ← Planned: noisy-label methods
+│   └── models/              ← Model definitions (to be migrated to Minerva)
+│       ├── backbone/
+│       │   ├── dinov2.py        ← DINOv2 ViT (small/base/large/giant)
+│       │   └── dinov2_layers/   ← Attention, MLP, PatchEmbed, etc.
+│       ├── semseg/
+│       │   └── dpt.py           ← DPT model (backbone + DPTHead)
+│       └── util/
+│           └── blocks.py        ← FeatureFusionBlock, _make_scratch
 └── tests/
     └── incomplete/
         ├── test_base.py         ← _SemiSLTechnique + SemiSLDataModule tests
         └── test_unimatch_v2.py  ← UniMatchV2 smoke tests
 ```
 
-> **Note:** `models/` is a temporary home. These will be migrated to the main Minerva library once stable.
+> **Note:** `minerva_weakly/models/` is a temporary home. These will be migrated to the main Minerva library once stable.
 
 ---
 
@@ -254,11 +254,11 @@ uv run pytest
 
 ## Relationship to Minerva
 
-| Library | Focus |
-|---|---|
-| `minerva` | Core ML framework: readers, datasets, data modules, supervised models, pipelines |
-| `minerva-opt` | Hyperparameter optimization and ablation studies |
-| `minerva-weakly` | Weakly supervised learning: incomplete, inexact, inaccurate supervision |
+| Library          | Focus                                                                            |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `minerva`        | Core ML framework: readers, datasets, data modules, supervised models, pipelines |
+| `minerva-opt`    | Hyperparameter optimization and ablation studies                                 |
+| `minerva-weakly` | Weakly supervised learning: incomplete, inexact, inaccurate supervision          |
 
 `_SemiSLTechnique` is designed to mirror `_SSLTechnique` (Minerva 1.0 self-supervised interface) — same constructor pattern, same optional hooks (`technique_callbacks`, `technique_collate_fn`, `recommended_transforms`, `default_train_strategy`), same metric logging convention as `SimpleSupervisedModel`.
 

@@ -1,10 +1,11 @@
 """Smoke tests for UniMatchV2 — exercises the loss step and validation logic
-using a tiny DPT(small) model without pretrained weights."""
+using a tiny DPT(small) model and a generic nn.Module."""
 
 import pytest
 import torch
+import torch.nn as nn
 
-from models.semseg.dpt import DPT
+from minerva_weakly.models.semseg.dpt import DPT
 from minerva_weakly.incomplete import UniMatchV2
 
 
@@ -19,7 +20,32 @@ def model():
 
 @pytest.fixture(scope="module")
 def technique(model):
-    t = UniMatchV2(model, nclass=NCLASS, conf_thresh=0.0)
+    t = UniMatchV2(
+        model, nclass=NCLASS, conf_thresh=0.0, use_comp_drop=True, val_multiplier=14
+    )
+    t.setup("fit")
+    return t
+
+
+class _SimpleSegModel(nn.Module):
+    """Minimal segmentation model with no .backbone attribute."""
+
+    def __init__(self, nclass: int) -> None:
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(3, 16, 3, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(16, nclass, 1),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+
+
+@pytest.fixture(scope="module")
+def generic_technique():
+    m = _SimpleSegModel(nclass=NCLASS)
+    t = UniMatchV2(m, nclass=NCLASS, conf_thresh=0.0)
     t.setup("fit")
     return t
 
@@ -105,3 +131,32 @@ def test_dpt_configs_complete():
     for size in ("small", "base", "large", "giant"):
         m = DPT(encoder_size=size, nclass=2)
         assert m.encoder_size == size
+
+
+class TestUniMatchV2Generic:
+    """Verify UniMatchV2 works with a plain nn.Module (no .backbone, no comp_drop)."""
+
+    def test_forward_no_comp_drop_kwarg(self, generic_technique):
+        x = torch.randn(1, 3, CROP, CROP)
+        out = generic_technique.forward(x)
+        assert out.shape == (1, NCLASS, CROP, CROP)
+
+    def test_loss_step_finite(self, generic_technique):
+        lb = _fake_labeled()
+        ub = _fake_unlabeled()
+        total, loss_x, loss_u, pred_x, mask_x, mask_ratio = generic_technique._loss_step(lb, ub)
+        assert torch.isfinite(total)
+        assert torch.isfinite(loss_x)
+        assert torch.isfinite(loss_u)
+        assert pred_x.shape == (2, NCLASS, CROP, CROP)
+        assert 0.0 <= mask_ratio <= 1.0
+
+    def test_configure_optimizers_single_param_group(self, generic_technique):
+        # Trainer is not available in unit tests, so patch estimated_stepping_batches
+        class _FakeTrainer:
+            estimated_stepping_batches = 100
+
+        generic_technique.trainer = _FakeTrainer()
+        result = generic_technique.configure_optimizers()
+        optimizer = result["optimizer"]
+        assert len(optimizer.param_groups) == 1

@@ -2,8 +2,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from models.backbone.dinov2 import DINOv2
-from models.util.blocks import FeatureFusionBlock, _make_scratch
+from minerva_weakly.models.backbone.dinov2 import DINOv2
+from minerva_weakly.models.util.blocks import FeatureFusionBlock, _make_scratch
 
 
 # DPT feature config per backbone size

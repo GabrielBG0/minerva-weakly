@@ -20,7 +20,7 @@ dev = ["pytest", "pytest-cov"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["minerva_weakly*", "models*"]
+include = ["minerva_weakly*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
