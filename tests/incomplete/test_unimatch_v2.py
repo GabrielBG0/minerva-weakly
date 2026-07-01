@@ -8,7 +8,6 @@ import torch.nn as nn
 from minerva_weakly.models.semseg.dpt import DPT
 from minerva_weakly.incomplete import UniMatchV2
 
-
 NCLASS = 4
 CROP = 56  # must be divisible by 14
 
@@ -144,7 +143,9 @@ class TestUniMatchV2Generic:
     def test_loss_step_finite(self, generic_technique):
         lb = _fake_labeled()
         ub = _fake_unlabeled()
-        total, loss_x, loss_u, pred_x, mask_x, mask_ratio = generic_technique._loss_step(lb, ub)
+        total, loss_x, loss_u, pred_x, mask_x, mask_ratio = (
+            generic_technique._loss_step(lb, ub)
+        )
         assert torch.isfinite(total)
         assert torch.isfinite(loss_x)
         assert torch.isfinite(loss_u)

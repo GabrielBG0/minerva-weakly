@@ -5,18 +5,17 @@ import torch.nn.functional as F
 from minerva_weakly.models.backbone.dinov2 import DINOv2
 from minerva_weakly.models.util.blocks import FeatureFusionBlock, _make_scratch
 
-
 # DPT feature config per backbone size
 DPT_CONFIGS = {
-    "small": {"features": 64,  "out_channels": [48,   96,   192,  384]},
-    "base":  {"features": 128, "out_channels": [96,   192,  384,  768]},
-    "large": {"features": 256, "out_channels": [256,  512,  1024, 1024]},
+    "small": {"features": 64, "out_channels": [48, 96, 192, 384]},
+    "base": {"features": 128, "out_channels": [96, 192, 384, 768]},
+    "large": {"features": 256, "out_channels": [256, 512, 1024, 1024]},
     "giant": {"features": 384, "out_channels": [1536, 1536, 1536, 1536]},
 }
 
 INTERMEDIATE_LAYER_IDX = {
     "small": [2, 5, 8, 11],
-    "base":  [2, 5, 8, 11],
+    "base": [2, 5, 8, 11],
     "large": [4, 11, 17, 23],
     "giant": [9, 19, 29, 39],
 }
@@ -52,17 +51,27 @@ class DPTHead(nn.Module):
         if out_channels is None:
             out_channels = [256, 512, 1024, 1024]
 
-        self.projects = nn.ModuleList([
-            nn.Conv2d(in_channels, out_channel, kernel_size=1, stride=1, padding=0)
-            for out_channel in out_channels
-        ])
+        self.projects = nn.ModuleList(
+            [
+                nn.Conv2d(in_channels, out_channel, kernel_size=1, stride=1, padding=0)
+                for out_channel in out_channels
+            ]
+        )
 
-        self.resize_layers = nn.ModuleList([
-            nn.ConvTranspose2d(out_channels[0], out_channels[0], kernel_size=4, stride=4, padding=0),
-            nn.ConvTranspose2d(out_channels[1], out_channels[1], kernel_size=2, stride=2, padding=0),
-            nn.Identity(),
-            nn.Conv2d(out_channels[3], out_channels[3], kernel_size=3, stride=2, padding=1),
-        ])
+        self.resize_layers = nn.ModuleList(
+            [
+                nn.ConvTranspose2d(
+                    out_channels[0], out_channels[0], kernel_size=4, stride=4, padding=0
+                ),
+                nn.ConvTranspose2d(
+                    out_channels[1], out_channels[1], kernel_size=2, stride=2, padding=0
+                ),
+                nn.Identity(),
+                nn.Conv2d(
+                    out_channels[3], out_channels[3], kernel_size=3, stride=2, padding=1
+                ),
+            ]
+        )
 
         self.scratch = _make_scratch(out_channels, features, groups=1, expand=False)
         self.scratch.stem_transpose = None
@@ -141,7 +150,9 @@ class DPT(nn.Module):
 
         self.encoder_size = encoder_size
         self.backbone = DINOv2(model_name=encoder_size)
-        self.head = DPTHead(nclass, self.backbone.embed_dim, features, use_bn, out_channels)
+        self.head = DPTHead(
+            nclass, self.backbone.embed_dim, features, use_bn, out_channels
+        )
 
         self._intermediate_layer_idx = INTERMEDIATE_LAYER_IDX[encoder_size]
         self._binomial = torch.distributions.binomial.Binomial(probs=0.5)
@@ -178,7 +189,9 @@ class DPT(nn.Module):
         """
         patch_h, patch_w = x.shape[-2] // 14, x.shape[-1] // 14
 
-        features = self.backbone.get_intermediate_layers(x, self._intermediate_layer_idx)
+        features = self.backbone.get_intermediate_layers(
+            x, self._intermediate_layer_idx
+        )
 
         if comp_drop:
             bs, dim = features[0].shape[0], features[0].shape[-1]
@@ -198,4 +211,6 @@ class DPT(nn.Module):
             features = [f * dropout_mask.unsqueeze(1) for f in features]
 
         out = self.head(features, patch_h, patch_w)
-        return F.interpolate(out, (patch_h * 14, patch_w * 14), mode="bilinear", align_corners=True)
+        return F.interpolate(
+            out, (patch_h * 14, patch_w * 14), mode="bilinear", align_corners=True
+        )

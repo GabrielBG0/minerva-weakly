@@ -31,3 +31,6 @@ dev = [
     "pytest",
     "black",
 ]
+
+[tool.black]
+target-version = ["py310"]
